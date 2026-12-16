@@ -9,6 +9,10 @@ import { DEEDS, placeName } from './town.js';
 import { button, label, panel, wrapped } from './ui.js';
 import { blip } from './audio.js';
 
+function slide() {
+  return Math.round((1 - Math.min(1, game.uiT ?? 1)) * 8);
+}
+
 export function ensureModal() {
   const m = game.modal;
   if (!m) return;
@@ -39,7 +43,7 @@ export function renderModal(surf) {
 
 function renderTalk(surf, m) {
   const s = m.script;
-  panel(surf, 16, 168, 448, 90, HEX.cream);
+  panel(surf, 16, 168 + slide(), 448, 90, HEX.paper);
   const spr = getSprite(s.look, 'south', 1);
   blit(surf, spr, 28, 176, 2);
   label(surf, s.speaker, 78, 176, HEX.goldDark, 1);
@@ -104,7 +108,7 @@ function renderHint(surf) {
 
 function renderResult(surf, m) {
   const r = m.result;
-  panel(surf, 60, 50, 360, 160, HEX.cream);
+  panel(surf, 60 + (game.shake > 2 ? 1 : 0), 50 + slide(), 360, 160, HEX.paper);
   label(surf, r.title, 74, 62, HEX.ink, 1);
   label(surf, `+ $${r.pay}`, 74, 84, HEX.goldDark, 2);
   wrapped(surf, r.text, 74, 112, 330, HEX.ink, 1);

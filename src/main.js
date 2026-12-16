@@ -1,7 +1,8 @@
 import { VIEW_H, VIEW_W } from './const.js';
-import { unlockAudio, blip } from './audio.js';
+import { unlockAudio, blip, coin } from './audio.js';
 import { loadMute } from './audio.js';
-import { surface } from './draw.js';
+import { fillRect, surface } from './draw.js';
+import { HEX } from './palette.js';
 import { game, setState, state } from './game.js';
 import { updateCreator, renderCreator, enterCreator, commitCreator } from './creator.js';
 import { input, attachInput, endFrame, wasPressed } from './input.js';
@@ -58,6 +59,12 @@ function loop(now) {
     update(dt);
     beginUI();
     render();
+    if (game.flash > 0) {
+      for (let i = 0; i < 14; i++) {
+        fillRect(frame, 6 + i * 34, 3, 8, 2, HEX.gold);
+        fillRect(frame, 6 + i * 34, 265, 8, 2, HEX.gold);
+      }
+    }
     const image = new ImageData(frame.d, frame.w, frame.h);
     ctx.putImageData(image, 0, 0);
   } catch (err) {
@@ -76,6 +83,16 @@ function loop(now) {
 let heardInput = false;
 
 function update(dt) {
+  if (game.modal) {
+    if (game._modal !== game.modal) {
+      game._modal = game.modal;
+      game.uiT = 0;
+    }
+    game.uiT = Math.min(1, (game.uiT || 0) + dt * 8);
+  } else {
+    game._modal = null;
+  }
+  if (game.flash > 0) game.flash -= dt * 12;
   if (!heardInput && (input.clicked || input.pressed.size > 0)) {
     unlockAudio();
     heardInput = true;
@@ -222,8 +239,11 @@ function finishJob(result) {
   if (up) result.text += ` Rank: ${rankName(state)}. A $25 drum bonus.`;
   game.mode = game.jobReturn || 'world';
   game.modal = { kind: 'result', result };
+  game.shake = 6;
+  game.flash = 8;
+  game.uiT = 0;
   persist();
-  blip(680, 0.07, 0.04);
+  coin();
 }
 
 function render() {

@@ -158,8 +158,8 @@ export function commitCreator() {
 
 export function renderCreator(surf) {
   const look = game.draft;
-  panel(surf, 8, 8, 156, 254, HEX.cream);
-  panel(surf, 170, 8, 302, 254, HEX.cream);
+  mirrorRoom(surf);
+  panel(surf, 170, 8, 302, 254, HEX.paper, 'paper');
   label(surf, 'NEW NEIGHBOR', 184, 14, HEX.ink, 1);
   const name = game.nameBuf || 'Pip';
   label(surf, `Name ${name}`, 184, 28, game.row === 0 ? HEX.goldDark : HEX.ink, 1);
@@ -203,6 +203,21 @@ export function renderCreator(surf) {
   button(surf, 184, 228, 90, 26, 'Random', 'random');
   button(surf, 300, 228, 150, 26, 'Start life', 'start');
   label(surf, 'Arrows change. Type a name.', 184, 210, HEX.inksoft, 1);
+}
+
+function mirrorRoom(surf) {
+  fillRect(surf, 8, 8, 156, 254, HEX.wood);
+  for (let y = 18; y < 252; y += 9) {
+    for (let x = 12; x < 158; x++) if ((x + y) % 7 !== 0) fillRect(surf, x, y, 1, 1, HEX.bark);
+  }
+  fillRect(surf, 26, 28, 120, 156, HEX.bark);
+  fillRect(surf, 34, 36, 104, 140, HEX.waterDark);
+  fillRect(surf, 38, 40, 96, 132, HEX.waterLight);
+  fillRect(surf, 86, 40, 1, 132, HEX.water);
+  fillRect(surf, 18, 48, 5, 18, HEX.ink);
+  fillRect(surf, 148, 60, 5, 18, HEX.ink);
+  fillRect(surf, 16, 46, 9, 3, HEX.rose);
+  plot(surf, 40, 48, HEX.paper);
 }
 
 function measureName(name) {

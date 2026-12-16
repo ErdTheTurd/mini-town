@@ -31,6 +31,15 @@ export function unlockAudio() {
   }
 }
 
+export function footstep() {
+  blip(70 + Math.floor(Math.random() * 30), 0.025, 0.018);
+}
+
+export function coin() {
+  blip(620, 0.05, 0.04);
+  blip(840, 0.07, 0.03);
+}
+
 export function blip(freq = 440, dur = 0.05, vol = 0.03) {
   if (muted || !ctx) return;
   try {

@@ -18,27 +18,42 @@ export function hitTest(x, y) {
   return null;
 }
 
-export function panel(surf, x, y, w, h, fill = HEX.cream) {
-  fillRect(surf, x, y, w, h, fill);
+function nick(surf, x, y, fill) {
+  fillRect(surf, x, y, 1, 1, fill);
+}
+
+/** Paper ledger or a wooden plank. Corners are nicked on purpose. */
+export function panel(surf, x, y, w, h, fill = HEX.paper, kind = 'paper') {
+  const wood = kind === 'wood';
+  const face = wood ? (fill === HEX.paper ? HEX.wood : fill) : fill;
+  fillRect(surf, x, y, w, h, face);
   fillRect(surf, x, y, w, 1, HEX.ink);
   fillRect(surf, x, y + h - 1, w, 1, HEX.ink);
   fillRect(surf, x, y, 1, h, HEX.ink);
   fillRect(surf, x + w - 1, y, 1, h, HEX.ink);
-  fillRect(surf, x + 1, y + 1, w - 2, 1, HEX.paper);
-  fillRect(surf, x + 1, y + 1, 1, h - 2, HEX.paper);
-  fillRect(surf, x + 1, y + h - 2, w - 2, 1, HEX.creamShade);
-  fillRect(surf, x + w - 2, y + 1, 1, h - 2, HEX.creamShade);
+  nick(surf, x, y, face);
+  nick(surf, x + w - 1, y + h - 1, face);
+  nick(surf, x + w - 2, y + h - 1, face);
+  if (wood) {
+    for (const yy of [y + 3, y + h - 4]) {
+      if (yy <= y || yy >= y + h - 1) continue;
+      for (let xx = x + 2; xx < x + w - 2; xx++) {
+        if ((xx + yy) % 4 === 0) fillRect(surf, xx, yy, 1, 1, HEX.bark);
+      }
+    }
+  } else if (h > 28) {
+    for (let yy = y + 22; yy < y + h - 4; yy += 8) {
+      for (let xx = x + 4; xx < x + w - 4; xx += 2) fillRect(surf, xx, yy, 1, 1, HEX.creamShade);
+    }
+  }
 }
 
 export function button(surf, x, y, w, h, label, id, opts = {}) {
   const hot = !opts.off && input.mouseX >= x && input.mouseY >= y && input.mouseX < x + w && input.mouseY < y + h;
-  const fill = opts.off ? HEX.stone : hot ? HEX.lamp : HEX.cream;
-  const ink = opts.off ? HEX.stoneDark : HEX.ink;
-  panel(surf, x, y, w, h, fill);
-  if (hot) {
-    fillRect(surf, x + 1, y + 1, w - 2, 1, HEX.gold);
-    fillRect(surf, x + 1, y + 1, 1, h - 2, HEX.gold);
-  }
+  const fill = opts.off ? HEX.pathDark : hot ? HEX.lamp : HEX.wood;
+  const ink = opts.off ? HEX.inksoft : HEX.ink;
+  panel(surf, x, y, w, h, fill, 'wood');
+  if (hot) fillRect(surf, x + 2, y + 2, w - 4, 1, HEX.gold);
   const tw = measureText(label, 1);
   const tx = x + Math.max(4, Math.floor((w - tw) / 2));
   const ty = y + Math.max(3, Math.floor((h - 7) / 2));

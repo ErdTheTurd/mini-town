@@ -45,16 +45,17 @@ npm run preview
 
 **Bramble Ink.** One set of colors for the town, the clothes, the hair, and the panels. No gradients. Pixels are drawn 1:1 and the canvas is scaled by whole numbers, so edges stay crisp.
 
+Eight hues, each with a couple of shades. Stone and the fort green are earth and grass, not extra colors. The Snibbit is the one berry.
+
 | | | | |
 |---|---|---|---|
-| ink `#1c1614` | inksoft `#3a2e28` | paper `#f7f3ea` | cream `#f3ead7` |
-| cream shade `#dccbb0` | grass shadow `#3f5233` | grass `#5e7a45` | grass light `#97b56a` |
-| path `#cbb892` | path shade `#a48968` | path dark `#6b4e36` | bark `#4a2c22` |
-| wood `#a56b3c` | roof dark `#8a3a32` | roof `#c45c3e` | roof light `#e08968` |
-| stone dark `#6e6a64` | stone `#b7b2a8` | water dark `#2f5e6e` | water `#6ea3b4` |
-| water light `#c5e0e6` | dawn `#f0c9a0` | dusk `#e08a5a` | night `#241c28` |
-| gold `#e6b143` | gold dark `#a87428` | lamp `#f6e2a8` | plum `#7a4e86` |
-| plum dark `#4e3058` | rose `#d45d72` | uniform `#2f6a4a` | uniform dark `#1e4634` |
+| ink `#2c241c` | ink shade `#4a3b2e` | paper `#f6edd8` | cream `#e7d4b0` |
+| cream shade `#cbb892` | grass dark `#3e5630` | grass `#6a8a48` | grass light `#8eaf62` |
+| path `#d2b48a` | path shade `#a68458` | path dark `#6e4e34` | bark `#4a3024` |
+| wood `#a56b3c` | brick dark `#7a342c` | brick `#c45c3e` | brick light `#e08968` |
+| creek dark `#2c5560` | creek `#4e8490` | creek light `#b7d4ce` | night `#241c16` |
+| dawn `#f0d0a8` | dusk `#e08a5a` | gold `#e6b143` | gold dark `#a87428` |
+| lamp `#f6e2a8` | berry `#7a3e58` | berry dark `#4e2a38` | berry light `#c45d6a` |
 
 Skin is a separate ramp of twelve hand-picked shades (light, base, and shadow for porcelain, peach, tan, amber, brown, and deep), in `src/palette.js`. Hair and cloth are recolors from the town colors above, so a cocoa head is bark and wood, and a uniform is the same green as the fort.
 

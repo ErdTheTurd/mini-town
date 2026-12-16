@@ -168,6 +168,21 @@ function styleOutfit(idx, top) {
       }
     }
   }
+  if ((top === 'tee' || top === 'jacket') && rows.length > 2) {
+    const y = rows[Math.min(2, rows.length - 1)];
+    let min = 99;
+    let max = 0;
+    for (let x = 0; x < CHAR_W; x++) {
+      const v = idx[y * CHAR_W + x];
+      if (v >= 5 && v <= 7) {
+        min = Math.min(min, x);
+        max = Math.max(max, x);
+      }
+    }
+    const pocket = min + 2;
+    if (idx[y * CHAR_W + pocket] >= 5) idx[y * CHAR_W + pocket] = 6;
+    if (idx[(y + 1) * CHAR_W + pocket] >= 5) idx[(y + 1) * CHAR_W + pocket] = 1;
+  }
 }
 
 function paint(idx, look) {

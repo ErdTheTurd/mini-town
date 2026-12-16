@@ -158,6 +158,9 @@ export function bakeBuilding(def, night) {
   for (const win of wins) {
     fillAlong(s, O, win.face, d, w, win.u, win.u + win.w, win.v, win.v + win.h, glass);
     fillAlong(s, O, win.face, d, w, win.u + win.w * 0.15, win.u + win.w * 0.35, win.v + win.h * 0.55, win.v + win.h * 0.8, glassHi);
+    if (Math.floor(win.u * 10) % 2 === 0) {
+      fillAlong(s, O, win.face, d, w, win.u + 0.04, win.u + win.w * 0.28, win.v + 1, win.v + win.h - 1, HEX.cream);
+    }
     edgeAlong(s, O, win.face, d, w, win.u, win.u + win.w, win.v, win.v + win.h);
   }
 
@@ -187,24 +190,16 @@ export function bakeBuilding(def, night) {
   for (const win of wins) edgeAlong(s, O, win.face, d, w, win.u, win.u + win.w, win.v, win.v + win.h);
   edgeAlong(s, O, 'south', d, w, doorU, doorU + doorW, 0, 15);
 
-  if (def.sign) {
-    const anchor = O(doorU + doorW / 2, d, 16);
-    const tw = measureText(def.sign, 1);
-    const sx = Math.round(anchor[0] - tw / 2);
-    const sy = Math.round(anchor[1] - 12);
-    for (let y = -2; y < 9; y++) {
-      for (let x = -2; x < tw + 2; x++) plot(s, sx + x, sy + y, HEX.cream);
+  if (def.battlement) {
+    for (let u = 0.2; u < w - 0.3; u += 0.85) {
+      fillAlong(s, O, 'south', d, w, u, u + 0.45, 1, 6, HEX.path);
+      fillAlong(s, O, 'south', d, w, u, u + 0.45, 1, 2, HEX.pathDark);
     }
-    for (let x = -2; x < tw + 2; x++) {
-      plot(s, sx + x, sy - 2, HEX.ink);
-      plot(s, sx + x, sy + 8, HEX.ink);
-    }
-    for (let y = -2; y < 9; y++) {
-      plot(s, sx - 2, sy + y, HEX.ink);
-      plot(s, sx + tw + 1, sy + y, HEX.ink);
-    }
-    drawText(s, def.sign, sx, sy, HEX.ink, 1);
   }
+
+  wear(s);
+
+  if (def.sign) hangSign(s, O, doorU + doorW / 2, d, def.sign);
 
   const south = O(w, d, 0);
   const smokes = (def.stacks || []).map((st) => {
@@ -225,6 +220,51 @@ export function bakeBuilding(def, night) {
 
 function spread(p) {
   return p;
+}
+
+function wear(s) {
+  const pairs = [
+    [HEX.roof, HEX.roofDark],
+    [HEX.roofLight, HEX.roof],
+    [HEX.cream, HEX.creamShade],
+    [HEX.paper, HEX.cream],
+    [HEX.wood, HEX.bark],
+    [HEX.uniform, HEX.uniformDark],
+    [HEX.stone, HEX.stoneDark],
+  ];
+  for (let y = 0; y < s.h; y++) {
+    for (let x = 0; x < s.w; x++) {
+      if (((x * 5 + y * 3) % 11) !== 0) continue;
+      const i = (y * s.w + x) * 4;
+      if (s.d[i + 3] === 0) continue;
+      const hex = '#' + [s.d[i], s.d[i + 1], s.d[i + 2]].map((n) => n.toString(16).padStart(2, '0')).join('');
+      const hit = pairs.find((p) => p[0] === hex);
+      if (hit) plot(s, x, y, hit[1]);
+    }
+  }
+}
+
+function hangSign(s, O, u, d, text) {
+  const anchor = O(u, d, 18);
+  const tw = measureText(text, 1);
+  const sx = Math.round(anchor[0] - tw / 2 + ((text.length % 3) - 1));
+  const sy = Math.round(anchor[1] - 8);
+  const bw = tw + 4;
+  const bh = 11;
+  for (let y = 0; y < bh; y++) {
+    for (let x = 0; x < bw; x++) plot(s, sx - 2 + x, sy - 2 + y, HEX.wood);
+  }
+  for (let x = 0; x < bw; x++) {
+    plot(s, sx - 2 + x, sy - 2, HEX.ink);
+    if (x !== bw - 2) plot(s, sx - 2 + x, sy - 2 + bh - 1, HEX.ink);
+  }
+  for (let y = 0; y < bh; y++) {
+    plot(s, sx - 2, sy - 2 + y, HEX.ink);
+    plot(s, sx - 2 + bw - 1, sy - 2 + y, HEX.bark);
+  }
+  plot(s, sx + Math.floor(tw / 2), sy - 4, HEX.ink);
+  plot(s, sx + Math.floor(tw / 2), sy - 3, HEX.gold);
+  drawText(s, text, sx, sy, HEX.ink, 1);
 }
 
 function autoWindows(def) {

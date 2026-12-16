@@ -12,6 +12,11 @@ export const game = {
   nameOn: true,
   saveTimer: 0,
   titlePick: 0,
+  dust: [],
+  stepT: 0,
+  shake: 0,
+  flash: 0,
+  uiT: 1,
 };
 
 export let state = null;

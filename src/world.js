@@ -1,10 +1,10 @@
 import { VIEW_H, VIEW_W } from './const.js';
-import { blip, isMuted, setMuted } from './audio.js';
+import { blip, footstep, isMuted, setMuted } from './audio.js';
 import { game, state } from './game.js';
 import { input, wasPressed } from './input.js';
 import { findPath } from './path.js';
 import { HEX } from './palette.js';
-import { cameraOn, facing, unproject } from './project.js';
+import { cameraOn, facing, project, unproject } from './project.js';
 import { renderWorld } from './render.js';
 import { writeSave } from './state.js';
 import {
@@ -14,6 +14,7 @@ import {
   BOARD, BUILDINGS, CREEK, GROVE, blockedTile, buildingAt, doorOf,
 } from './town.js';
 import { button, coinIcon, label, panel } from './ui.js';
+import { plot } from './draw.js';
 
 let moving = false;
 
@@ -127,6 +128,7 @@ export function updateWorld(dt) {
     if (face) state.dir = face;
     state.dist += speed;
     moving = true;
+    stampStep(dt);
   } else if (game.path && game.path.length) {
     const wp = game.path[0];
     const dx = wp.x - state.x;
@@ -140,8 +142,16 @@ export function updateWorld(dt) {
       if (face) state.dir = face;
       state.dist += Math.min(speed, len);
       moving = true;
+      stampStep(dt);
     }
   } else moving = false;
+
+  game.dust = (game.dust || []).filter((d) => {
+    d.life -= dt;
+    d.rise += dt * 8;
+    return d.life > 0;
+  });
+  if (game.shake > 0) game.shake -= dt * 16;
 
   if (wasPressed('e')) activate(nearby(townActors(state, game.anim)));
 
@@ -187,6 +197,11 @@ export function renderTown(surf) {
     dist: state.dist || 0,
   });
   renderWorld(surf, { state, cam: game.cam, anim: game.anim, actors });
+  for (const d of game.dust || []) {
+    const [sx, sy] = project(d.x, d.y, 0, game.cam.x, game.cam.y);
+    plot(surf, sx, sy - Math.floor(d.rise), HEX.pathShade);
+    plot(surf, sx + 1, sy - Math.floor(d.rise) - 1, HEX.paper);
+  }
   const hit = nearby(actors);
 
   panel(surf, 6, 6, 150, 36, HEX.cream);
@@ -213,10 +228,20 @@ export function renderTown(surf) {
   }
 }
 
+function stampStep(dt) {
+  game.stepT = (game.stepT || 0) + dt;
+  if (game.stepT < 0.32) return;
+  game.stepT = 0;
+  footstep();
+  game.dust.push({ x: state.x, y: state.y, life: 0.35, rise: 0 });
+  if (game.dust.length > 24) game.dust.shift();
+}
+
 export function syncCamera() {
   const cam = cameraOn(state.x, state.y, VIEW_W, VIEW_H);
-  game.cam.x = cam.x;
-  game.cam.y = cam.y;
+  const kick = game.shake > 0 ? ((Math.floor(game.anim * 28) % 2) ? 1 : -1) : 0;
+  game.cam.x = cam.x + kick;
+  game.cam.y = cam.y + kick;
 }
 
 export function isMoving() {
