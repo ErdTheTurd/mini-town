@@ -1,0 +1,27 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #1c1614;
+  color: #f3ead7;
+  overflow: hidden;
+}
+
+#app {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #1c1614;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+noscript {
+  color: #f3ead7;
+  font-family: sans-serif;
+  padding: 24px;
+}

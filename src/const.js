@@ -1,0 +1,10 @@
+export const VIEW_W = 480;
+export const VIEW_H = 270;
+export const TW = 32;
+export const TH = 16;
+export const HW = TW / 2;
+export const HH = TH / 2;
+export const CHAR_W = 24;
+export const CHAR_H = 40;
+export const FOOT_X = 12;
+export const FOOT_Y = 28;
