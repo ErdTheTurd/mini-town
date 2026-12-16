@@ -107,11 +107,17 @@ function shopItems(look) {
   HAIR_ORDER.forEach((id, i) => {
     items.push({ kind: 'hairColor', id, x: 178 + i * 24, y: colorY, w: 20, h: 12, row: 4 });
   });
-  FACE_OPTIONS.forEach((f, i) => {
-    items.push({ kind: 'face', id: f.id, label: f.label, x: 178 + i * 68, y: colorY + 16, w: 64, h: 12, row: 5 });
+  let fx = 178;
+  FACE_OPTIONS.forEach((f) => {
+    const w = measureText(f.label, 1) + 10;
+    items.push({ kind: 'face', id: f.id, label: f.label, x: fx, y: colorY + 16, w, h: 12, row: 5 });
+    fx += w + 4;
   });
-  TOP_OPTIONS.forEach((t, i) => {
-    items.push({ kind: 'top', id: t.id, label: t.label, x: 178 + i * 68, y: colorY + 32, w: 64, h: 12, row: 6 });
+  let tx = 178;
+  TOP_OPTIONS.forEach((t) => {
+    const w = measureText(t.label, 1) + 10;
+    items.push({ kind: 'top', id: t.id, label: t.label, x: tx, y: colorY + 32, w, h: 12, row: 6 });
+    tx += w + 4;
   });
   TOP_COLORS.forEach((id, i) => {
     items.push({ kind: 'topColor', id, x: 178 + i * 28, y: colorY + 48, w: 24, h: 12, row: 7 });
@@ -120,11 +126,17 @@ function shopItems(look) {
     items.push({ kind: 'pants', id, x: 178 + i * 36, y: colorY + 64, w: 32, h: 12, row: 8 });
   });
   const gearY = colorY + 80;
-  HAT_OPTIONS.forEach((h, i) => {
-    items.push({ kind: 'hat', id: h.id, label: h.label, x: 178 + i * 40, y: gearY, w: 36, h: 12, row: 9 });
+  let gx = 178;
+  HAT_OPTIONS.forEach((h) => {
+    const w = measureText(h.label, 1) + 8;
+    items.push({ kind: 'hat', id: h.id, label: h.label, x: gx, y: gearY, w, h: 12, row: 9 });
+    gx += w + 4;
   });
-  EXTRA_OPTIONS.forEach((e, i) => {
-    items.push({ kind: 'extra', id: e.id, label: e.label, x: 346 + i * 40, y: gearY, w: 36, h: 12, row: 10 });
+  gx += 10;
+  EXTRA_OPTIONS.forEach((e) => {
+    const w = measureText(e.label, 1) + 8;
+    items.push({ kind: 'extra', id: e.id, label: e.label, x: gx, y: gearY, w, h: 12, row: 10 });
+    gx += w + 4;
   });
   return items;
 }
@@ -210,9 +222,11 @@ function tailorShop(surf, look) {
   const frame = [0, 1, 2, 1][Math.floor(game.anim * 3) % 4];
   const dirs = ['south', 'east', 'north', 'west'];
   const dir = dirs[Math.floor(game.anim / 1.4) % 4];
-  const bob = Math.floor(game.anim * 3) % 4 === 3 ? -2 : 0;
+  const bob = Math.floor(game.anim * 3) % 4 === 3 ? -1 : 0;
   const spr = getSprite(look, dir, frame);
-  blit(surf, spr, 86 - 24, 118 + bob, 2);
+  const scale = 2;
+  const foot = 140;
+  blit(surf, spr, 84 - 12 * scale, foot - 28 * scale + bob, scale);
 }
 
 function rack(surf, x, y, color) {

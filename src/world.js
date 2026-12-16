@@ -13,6 +13,7 @@ import {
 import {
   BOARD, BUILDINGS, CREEK, GROVE, blockedTile, buildingAt, doorOf,
 } from './town.js';
+import { measureText } from './font.js';
 import { button, label } from './ui.js';
 import { fillRect } from './draw.js';
 import { plot } from './draw.js';
@@ -212,7 +213,7 @@ export function renderTown(surf) {
   if (hit && !game.modal) {
     const verb = hit.kind === 'npc' ? 'Talk' : hit.kind === 'creek' ? 'Clean' : 'Enter';
     const text = `E  ${verb}  ${hit.name}`;
-    const tw = Math.max(120, text.length * 6 + 16);
+    const tw = Math.max(120, measureText(text, 1) + 16);
     const x = Math.floor((480 - tw) / 2);
     button(surf, x, 242, tw, 20, text, 'act');
   }
@@ -223,36 +224,36 @@ export function renderTown(surf) {
 }
 
 function drawWatch(surf, x, y, who) {
-  fillRect(surf, x + 36, y, 1, 5, HEX.ink);
-  fillRect(surf, x + 34, y, 5, 2, HEX.goldDark);
-  fillRect(surf, x, y + 5, 118, 7, HEX.wood);
-  fillRect(surf, x, y + 5, 118, 1, HEX.ink);
-  label(surf, who.name, x + 4, y + 6, HEX.ink, 1);
-  fillRect(surf, x, y + 12, 118, 26, HEX.paper);
-  fillRect(surf, x, y + 37, 118, 1, HEX.ink);
-  fillRect(surf, x, y + 12, 1, 26, HEX.ink);
-  fillRect(surf, x + 117, y + 12, 1, 26, HEX.ink);
-  fillRect(surf, x + 116, y + 36, 1, 1, HEX.paper);
-  label(surf, `Day ${who.day}   ${formatHour(who.hour)}`, x + 4, y + 15, HEX.ink, 1);
-  label(surf, `Hold ${who.parchHold.length}   Glit ${who.pollution}`, x + 4, y + 26, HEX.inksoft, 1);
+  const name = String(who.name || '');
+  const pageW = Math.max(124, measureText(name, 1) + 12);
+  fillRect(surf, x + 18, y, 1, 4, HEX.ink);
+  fillRect(surf, x + 16, y + 3, 5, 3, HEX.goldDark);
+  fillRect(surf, x, y + 6, pageW, 12, HEX.wood);
+  fillRect(surf, x, y + 6, pageW, 1, HEX.ink);
+  fillRect(surf, x, y + 17, pageW, 1, HEX.ink);
+  label(surf, name, x + 4, y + 8, HEX.ink, 1);
+  fillRect(surf, x, y + 18, pageW, 24, HEX.paper);
+  fillRect(surf, x, y + 41, pageW, 1, HEX.ink);
+  fillRect(surf, x, y + 18, 1, 24, HEX.ink);
+  fillRect(surf, x + pageW - 1, y + 18, 1, 24, HEX.ink);
+  label(surf, `Day ${who.day}  ${formatHour(who.hour)}`, x + 4, y + 21, HEX.ink, 1);
+  label(surf, `Hold ${who.parchHold.length}  Glit ${who.pollution}`, x + 4, y + 31, HEX.inksoft, 1);
 }
 
 function drawWallet(surf, x, y, who) {
-  fillRect(surf, x, y + 6, 78, 26, HEX.cream);
-  fillRect(surf, x, y + 6, 78, 1, HEX.ink);
-  fillRect(surf, x, y + 31, 78, 1, HEX.ink);
-  fillRect(surf, x, y + 6, 1, 26, HEX.ink);
-  fillRect(surf, x + 77, y + 6, 1, 26, HEX.ink);
-  fillRect(surf, x + 4, y + 2, 22, 10, HEX.gold);
-  fillRect(surf, x + 4, y + 2, 22, 1, HEX.ink);
-  fillRect(surf, x + 8, y + 5, 4, 4, HEX.goldDark);
-  label(surf, `$${who.money}`, x + 30, y + 10, HEX.ink, 1);
-  label(surf, rankName(who), x + 6, y + 20, HEX.inksoft, 1);
-  nickWallet(surf, x + 76, y + 30);
-}
-
-function nickWallet(surf, x, y) {
-  fillRect(surf, x, y, 1, 1, HEX.ink);
+  const rank = rankName(who);
+  const cash = `$${who.money}`;
+  const w = Math.max(86, measureText(rank, 1) + 14, measureText(cash, 1) + 36);
+  fillRect(surf, x, y + 8, w, 28, HEX.cream);
+  fillRect(surf, x, y + 8, w, 1, HEX.ink);
+  fillRect(surf, x, y + 35, w, 1, HEX.ink);
+  fillRect(surf, x, y + 8, 1, 28, HEX.ink);
+  fillRect(surf, x + w - 1, y + 8, 1, 28, HEX.ink);
+  fillRect(surf, x + 4, y + 2, 20, 12, HEX.gold);
+  fillRect(surf, x + 4, y + 2, 20, 1, HEX.ink);
+  fillRect(surf, x + 8, y + 6, 4, 4, HEX.goldDark);
+  label(surf, cash, x + 28, y + 12, HEX.ink, 1);
+  label(surf, rank, x + 6, y + 24, HEX.inksoft, 1);
 }
 
 function stampStep(dt) {
