@@ -3,7 +3,7 @@ import { getSprite } from './character.js';
 import { blit, plot } from './draw.js';
 import { getBuildingSprite } from './buildings.js';
 import { HEX, groundTones, isNight, skyFor } from './palette.js';
-import { CLOUD, CRATE, FENCE, LAMP, LAMP_OFF, LAUNDRY, MAILBOX, PUDDLE, STUMP, TREE, TREE_ROUND, TREE_TALL, WELL, shadowBlob } from './props.js';
+import { BENCH, BIKE, BUSH, CLOUD, CRATE, FENCE, FLOWERS, LAMP, LAMP_OFF, LAUNDRY, MAILBOX, PUDDLE, STUMP, TRASH, TREE, TREE_ROUND, TREE_TALL, WELL, shadowBlob } from './props.js';
 import { project } from './project.js';
 import {
   BUILDINGS, CREEK, GROVE, LAMPS, MAP_H, MAP_W, T, TREES, WELL as WELL_AT,
@@ -156,14 +156,43 @@ export function renderWorld(surf, opts) {
   }
 
   const clutter = [
-    { spr: MAILBOX, x: 6.3, y: 24.4 },
-    { spr: MAILBOX, x: 11.2, y: 24.5 },
-    { spr: CRATE, x: 10.6, y: 9.7 },
-    { spr: CRATE, x: 26.2, y: 23.4 },
-    { spr: LAUNDRY, x: 5.4, y: 22.6 },
-    { spr: LAUNDRY, x: 14.2, y: 22.4 },
-    { spr: PUDDLE, x: 17.6, y: 12.6 },
-    { spr: PUDDLE, x: 21.4, y: 16.7 },
+    { spr: MAILBOX, x: 6.2, y: 24.6 },
+    { spr: MAILBOX, x: 11.1, y: 24.7 },
+    { spr: MAILBOX, x: 14.8, y: 24.6 },
+    { spr: CRATE, x: 10.5, y: 9.8 },
+    { spr: CRATE, x: 23.4, y: 9.8 },
+    { spr: CRATE, x: 25.2, y: 23.5 },
+    { spr: CRATE, x: 29.4, y: 18.6 },
+    { spr: LAUNDRY, x: 5.2, y: 22.4 },
+    { spr: LAUNDRY, x: 9.4, y: 20.2 },
+    { spr: LAUNDRY, x: 14.4, y: 20.4 },
+    { spr: PUDDLE, x: 17.4, y: 11.2 },
+    { spr: PUDDLE, x: 22.2, y: 15.2 },
+    { spr: PUDDLE, x: 8.6, y: 17.4 },
+    { spr: PUDDLE, x: 27.5, y: 17.6 },
+    { spr: BENCH, x: 19.2, y: 10.4 },
+    { spr: BENCH, x: 23.6, y: 15.8 },
+    { spr: BENCH, x: 15.2, y: 17.2 },
+    { spr: BIKE, x: 19.6, y: 9.6 },
+    { spr: BIKE, x: 24.4, y: 16.4 },
+    { spr: BIKE, x: 7.4, y: 24.8 },
+    { spr: TRASH, x: 21.6, y: 9.7 },
+    { spr: TRASH, x: 28.4, y: 16.4 },
+    { spr: TRASH, x: 16.8, y: 23.4 },
+    { spr: FLOWERS, x: 4.4, y: 20.4 },
+    { spr: FLOWERS, x: 7.6, y: 20.2 },
+    { spr: FLOWERS, x: 12.4, y: 20.5 },
+    { spr: FLOWERS, x: 25.4, y: 12.4 },
+    { spr: FLOWERS, x: 30.2, y: 11.4 },
+    { spr: BUSH, x: 4.2, y: 16.4 },
+    { spr: BUSH, x: 9.2, y: 12.4 },
+    { spr: BUSH, x: 15.4, y: 19.4 },
+    { spr: BUSH, x: 20.4, y: 18.4 },
+    { spr: BUSH, x: 29.2, y: 14.4 },
+    { spr: BUSH, x: 31.4, y: 20.4 },
+    { spr: LAMP, x: 18.4, y: 16.4 },
+    { spr: FENCE, x: 3.4, y: 20.8 },
+    { spr: FENCE, x: 13.6, y: 19.6 },
   ];
   for (const item of clutter) {
     const [sx, sy] = project(item.x, item.y, 0, cam.x, cam.y);
@@ -193,7 +222,7 @@ export function renderWorld(surf, opts) {
     const t = tileAt(Math.floor(actor.x), Math.floor(actor.y));
     const shade = t === T.PATH || t === T.WOOD ? HEX.pathDark : HEX.grassShadow;
     bag.push({
-      key: actor.x + actor.y,
+      key: actor.x + actor.y + 0.05,
       draw: () => {
         shadowBlob(surf, sx, sy, shade);
         blit(surf, spr, sx - FOOT_X, sy - FOOT_Y + bob, 1);
@@ -242,6 +271,13 @@ function dressGround(surf, sx, sy, tx, ty, t, anim, pollution) {
     if (t === T.PATH && h % 4 !== 0) {
       plot(surf, sx - 12 + (h % 5), sy + 4, HEX.grass);
       plot(surf, sx + 8 - (h % 4), sy + 12, HEX.grassShadow);
+    }
+    if (t === T.PATH && h % 5 === 1) {
+      const c = HEX.pathDark;
+      plot(surf, sx - 2, sy + 8, c);
+      plot(surf, sx - 1, sy + 9, c);
+      plot(surf, sx, sy + 9, c);
+      plot(surf, sx + 1, sy + 10, c);
     }
   } else if (t === T.WATER) {
     const phase = Math.floor(anim * 3 + tx) % 4;

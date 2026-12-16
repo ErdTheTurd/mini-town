@@ -245,25 +245,31 @@ function wear(s) {
 }
 
 function hangSign(s, O, u, d, text) {
-  const anchor = O(u, d, 18);
+  const anchor = O(u, d, 20);
   const tw = measureText(text, 1);
-  const sx = Math.round(anchor[0] - tw / 2 + ((text.length % 3) - 1));
-  const sy = Math.round(anchor[1] - 8);
-  const bw = tw + 4;
-  const bh = 11;
+  const skew = (text.charCodeAt(0) % 5) - 2;
+  const painted = text.length % 2 === 0;
+  const board = painted ? HEX.cream : HEX.wood;
+  const sx = Math.round(anchor[0] - tw / 2 + skew);
+  const sy = Math.round(anchor[1] - 6);
+  const bw = tw + 6;
+  const bh = 12;
   for (let y = 0; y < bh; y++) {
-    for (let x = 0; x < bw; x++) plot(s, sx - 2 + x, sy - 2 + y, HEX.wood);
+    const jog = y === bh - 1 ? 1 : 0;
+    for (let x = jog; x < bw - (y === 2 ? 1 : 0); x++) plot(s, sx - 3 + x, sy - 2 + y, board);
   }
   for (let x = 0; x < bw; x++) {
-    plot(s, sx - 2 + x, sy - 2, HEX.ink);
-    if (x !== bw - 2) plot(s, sx - 2 + x, sy - 2 + bh - 1, HEX.ink);
+    if (x !== 1) plot(s, sx - 3 + x, sy - 2, HEX.ink);
+    if (x < bw - 2) plot(s, sx - 2 + x, sy - 2 + bh - 1, HEX.ink);
   }
   for (let y = 0; y < bh; y++) {
-    plot(s, sx - 2, sy - 2 + y, HEX.ink);
-    plot(s, sx - 2 + bw - 1, sy - 2 + y, HEX.bark);
+    plot(s, sx - 3, sy - 2 + y, HEX.ink);
+    if (y !== 3) plot(s, sx - 3 + bw - 1, sy - 2 + y, HEX.bark);
   }
-  plot(s, sx + Math.floor(tw / 2), sy - 4, HEX.ink);
-  plot(s, sx + Math.floor(tw / 2), sy - 3, HEX.gold);
+  const nail = sx + Math.floor(tw / 2);
+  plot(s, nail, sy - 5, HEX.ink);
+  plot(s, nail, sy - 4, HEX.inksoft);
+  plot(s, nail - 1, sy - 6, HEX.gold);
   drawText(s, text, sx, sy, HEX.ink, 1);
 }
 

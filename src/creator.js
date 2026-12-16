@@ -4,7 +4,7 @@ import { input, wasPressed } from './input.js';
 import {
   BODY_OPTIONS, DEFAULT_LOOK, EXTRA_OPTIONS, FACE_OPTIONS, HAIR_OPTIONS, HAT_OPTIONS, NAME_POOL, TOP_OPTIONS,
 } from './looks.js';
-import { HAIR_ORDER, HEX, PANTS_COLORS, SKIN_ORDER, SKINS, TOP_COLORS } from './palette.js';
+import { CLOTH, HAIR_ORDER, HAIRS, HEX, PANTS_COLORS, SKIN_ORDER, SKINS, TOP_COLORS } from './palette.js';
 import { cleanName, newLife } from './state.js';
 import { getSprite } from './character.js';
 import { blit, fillDiamond, fillRect, plot } from './draw.js';
@@ -82,50 +82,94 @@ function nudge(delta) {
   blip(480, 0.03, 0.02);
 }
 
-function skinSwatches(look) {
-  const name = String(look.skin);
-  const x0 = VALUE_X + measureText(name, 1) + 8;
-  const y = ROW_Y0 + ROW_H;
-  return SKIN_ORDER.map((id, i) => ({
-    id,
-    x: x0 + i * (SWATCH + SWATCH_GAP),
-    y,
-    w: SWATCH,
-    h: SWATCH,
-  }));
+function shopItems(look) {
+  const items = [];
+  items.push({ kind: 'name', x: 178, y: 14, w: 150, h: 16, row: 0 });
+  BODY_OPTIONS.forEach((b, i) => {
+    items.push({ kind: 'body', id: b.id, x: 178 + i * 36, y: 36, w: 32, h: 34, row: 1 });
+  });
+  SKIN_ORDER.forEach((id, i) => {
+    items.push({ kind: 'skin', id, x: 178 + (i % 6) * 28, y: 76, w: 24, h: 16, row: 2 });
+  });
+  let x = 178;
+  let y = 100;
+  HAIR_OPTIONS.forEach((h) => {
+    const text = h.id === 'side' ? 'Side' : h.label;
+    const w = measureText(text, 1) + 8;
+    if (x + w > 458) {
+      x = 178;
+      y += 14;
+    }
+    items.push({ kind: 'hair', id: h.id, label: text, x, y, w, h: 12, row: 3 });
+    x += w + 3;
+  });
+  const colorY = y + 16;
+  HAIR_ORDER.forEach((id, i) => {
+    items.push({ kind: 'hairColor', id, x: 178 + i * 24, y: colorY, w: 20, h: 12, row: 4 });
+  });
+  let fx = 178;
+  FACE_OPTIONS.forEach((f) => {
+    const w = measureText(f.label, 1) + 10;
+    items.push({ kind: 'face', id: f.id, label: f.label, x: fx, y: colorY + 16, w, h: 12, row: 5 });
+    fx += w + 4;
+  });
+  let tx = 178;
+  TOP_OPTIONS.forEach((t) => {
+    const w = measureText(t.label, 1) + 10;
+    items.push({ kind: 'top', id: t.id, label: t.label, x: tx, y: colorY + 32, w, h: 12, row: 6 });
+    tx += w + 4;
+  });
+  TOP_COLORS.forEach((id, i) => {
+    items.push({ kind: 'topColor', id, x: 178 + i * 28, y: colorY + 48, w: 24, h: 12, row: 7 });
+  });
+  PANTS_COLORS.forEach((id, i) => {
+    items.push({ kind: 'pants', id, x: 178 + i * 36, y: colorY + 64, w: 32, h: 12, row: 8 });
+  });
+  const gearY = colorY + 80;
+  let gx = 178;
+  HAT_OPTIONS.forEach((h) => {
+    const w = measureText(h.label, 1) + 8;
+    items.push({ kind: 'hat', id: h.id, label: h.label, x: gx, y: gearY, w, h: 12, row: 9 });
+    gx += w + 4;
+  });
+  gx += 10;
+  EXTRA_OPTIONS.forEach((e) => {
+    const w = measureText(e.label, 1) + 8;
+    items.push({ kind: 'extra', id: e.id, label: e.label, x: gx, y: gearY, w, h: 12, row: 10 });
+    gx += w + 4;
+  });
+  return items;
+}
+
+function applyPick(item) {
+  const look = game.draft;
+  game.row = item.row;
+  game.nameOn = item.kind === 'name';
+  if (item.kind === 'body') look.body = item.id;
+  if (item.kind === 'skin') look.skin = item.id;
+  if (item.kind === 'hair') look.hair = item.id;
+  if (item.kind === 'hairColor') look.hairColor = item.id;
+  if (item.kind === 'face') look.face = item.id;
+  if (item.kind === 'top') look.top = item.id;
+  if (item.kind === 'topColor') look.topColor = item.id;
+  if (item.kind === 'pants') look.pantsColor = item.id;
+  if (item.kind === 'hat') look.hat = item.id;
+  if (item.kind === 'extra') look.extra = item.id;
+  blip(520, 0.03, 0.02);
 }
 
 function clickCreator(x, y) {
-  if (x >= 188 && y >= 228 && x < 280 && y < 254) {
+  if (x >= 184 && y >= 232 && x < 274 && y < 256) {
     randomize();
     return null;
   }
-  if (x >= 300 && y >= 228 && x < 450 && y < 254) return 'start';
-
-  for (const sw of skinSwatches(game.draft)) {
-    if (x >= sw.x && x < sw.x + sw.w && y >= sw.y && y < sw.y + sw.h) {
-      game.draft.skin = sw.id;
-      game.row = 2;
-      game.nameOn = false;
-      blip(520, 0.03, 0.02);
+  if (x >= 290 && y >= 232 && x < 460 && y < 256) return 'start';
+  for (const item of shopItems(game.draft)) {
+    if (x >= item.x && x < item.x + item.w && y >= item.y && y < item.y + item.h) {
+      applyPick(item);
       return null;
     }
   }
-
-  if (x >= 176 && x < 430 && y >= 18 && y < 36) {
-    game.row = 0;
-    game.nameOn = true;
-    return null;
-  }
-  ROWS.forEach((row, i) => {
-    const ry = i === 0 ? 26 : ROW_Y0 + (i - 1) * ROW_H;
-    if (y >= ry && y < ry + ROW_H && x >= 176 && x < 460) {
-      game.row = i;
-      game.nameOn = i === 0;
-    }
-  });
-  if (x >= 176 && x < 200 && y >= ROW_Y0 && y < 210) nudge(-1);
-  if (x >= 440 && x < 466 && y >= ROW_Y0 && y < 210) nudge(1);
   return null;
 }
 
@@ -158,66 +202,95 @@ export function commitCreator() {
 
 export function renderCreator(surf) {
   const look = game.draft;
-  mirrorRoom(surf);
-  panel(surf, 170, 8, 302, 254, HEX.paper, 'paper');
-  label(surf, 'NEW NEIGHBOR', 184, 14, HEX.ink, 1);
-  const name = game.nameBuf || 'Pip';
-  label(surf, `Name ${name}`, 184, 28, game.row === 0 ? HEX.goldDark : HEX.ink, 1);
-  if (game.nameOn && Math.floor(game.anim * 2) % 2 === 0) {
-    const nx = 184 + measureName(name);
-    fillCaret(surf, nx, 28);
-  }
+  tailorShop(surf, look);
+  const items = shopItems(look);
+  for (const item of items) drawPick(surf, item, look);
+  button(surf, 184, 232, 90, 24, 'Random', 'random');
+  button(surf, 290, 232, 170, 24, 'Start life', 'start');
+}
 
+function tailorShop(surf, look) {
+  fillRect(surf, 0, 0, 480, 270, HEX.creamShade);
+  fillRect(surf, 0, 0, 480, 28, HEX.wood);
+  fillRect(surf, 0, 200, 480, 70, HEX.wood);
+  for (let x = 0; x < 480; x += 14) fillRect(surf, x, 24, 2, 6, HEX.bark);
+  mirrorRoom(surf);
+  rack(surf, 8, 168, HEX.roof);
+  rack(surf, 40, 176, HEX.plum);
+  rack(surf, 72, 164, HEX.cream);
+  rack(surf, 104, 172, look.topColor && CLOTH[look.topColor] ? CLOTH[look.topColor].base : HEX.grass);
   const frame = [0, 1, 2, 1][Math.floor(game.anim * 3) % 4];
   const dirs = ['south', 'east', 'north', 'west'];
   const dir = dirs[Math.floor(game.anim / 1.4) % 4];
-  const footY = 176;
-  fillDiamond(surf, 86, footY - 8, 16, 8, HEX.grass, HEX.grassShadow);
-  const spr = getSprite(look, dir, frame);
   const bob = Math.floor(game.anim * 3) % 4 === 3 ? -1 : 0;
-  blit(surf, spr, 86 - 36, footY - 28 * 3 + bob, 3);
-  label(surf, name, 30, 210, HEX.ink, 1);
+  const spr = getSprite(look, dir, frame);
+  const scale = 2;
+  const foot = 140;
+  blit(surf, spr, 84 - 12 * scale, foot - 28 * scale + bob, scale);
+}
 
-  const rows = [
-    ['Body', BODY_OPTIONS.find((b) => b.id === look.body)?.label],
-    ['Skin', look.skin],
-    ['Hair', HAIR_OPTIONS.find((b) => b.id === look.hair)?.label],
-    ['Hair color', look.hairColor],
-    ['Face', FACE_OPTIONS.find((b) => b.id === look.face)?.label],
-    ['Top', TOP_OPTIONS.find((b) => b.id === look.top)?.label],
-    ['Cloth', look.topColor],
-    ['Pants', look.pantsColor],
-    ['Hat', HAT_OPTIONS.find((b) => b.id === look.hat)?.label],
-    ['Extra', EXTRA_OPTIONS.find((b) => b.id === look.extra)?.label],
-  ];
-  rows.forEach((pair, i) => {
-    const y = ROW_Y0 + i * ROW_H;
-    const on = game.row === i + 1;
-    if (on) label(surf, '>', 176, y, HEX.goldDark, 1);
-    label(surf, pair[0], 188, y, on ? HEX.goldDark : HEX.inksoft, 1);
-    label(surf, String(pair[1]), VALUE_X, y, HEX.ink, 1);
-  });
-  for (const sw of skinSwatches(look)) {
-    fillSwatch(surf, sw.x, sw.y, SKINS[sw.id].base, look.skin === sw.id);
-  }
-  button(surf, 184, 228, 90, 26, 'Random', 'random');
-  button(surf, 300, 228, 150, 26, 'Start life', 'start');
-  label(surf, 'Arrows change. Type a name.', 184, 210, HEX.inksoft, 1);
+function rack(surf, x, y, color) {
+  fillRect(surf, x + 6, y, 1, 28, HEX.ink);
+  fillRect(surf, x, y, 14, 10, color);
+  fillRect(surf, x, y, 14, 1, HEX.ink);
+  fillRect(surf, x, y + 9, 14, 1, HEX.ink);
 }
 
 function mirrorRoom(surf) {
-  fillRect(surf, 8, 8, 156, 254, HEX.wood);
-  for (let y = 18; y < 252; y += 9) {
-    for (let x = 12; x < 158; x++) if ((x + y) % 7 !== 0) fillRect(surf, x, y, 1, 1, HEX.bark);
+  fillRect(surf, 6, 34, 156, 124, HEX.bark);
+  fillRect(surf, 12, 40, 144, 112, HEX.waterDark);
+  fillRect(surf, 16, 44, 136, 104, HEX.waterLight);
+  fillRect(surf, 82, 44, 1, 104, HEX.water);
+  fillRect(surf, 20, 48, 3, 10, HEX.paper);
+}
+
+function drawPick(surf, item, look) {
+  const on = selected(item, look);
+  if (item.kind === 'name') {
+    fillRect(surf, item.x, item.y, item.w, item.h, HEX.paper);
+    fillRect(surf, item.x, item.y, item.w, 1, HEX.ink);
+    fillRect(surf, item.x, item.y + item.h - 1, item.w, 1, HEX.ink);
+    const name = game.nameBuf || 'Pip';
+    label(surf, name, item.x + 4, item.y + 4, HEX.ink, 1);
+    if (game.nameOn && Math.floor(game.anim * 2) % 2 === 0) fillCaret(surf, item.x + 4 + measureText(name, 1) + 1, item.y + 4);
+    fillRect(surf, item.x + 8, item.y - 3, 1, 3, HEX.ink);
+    return;
   }
-  fillRect(surf, 26, 28, 120, 156, HEX.bark);
-  fillRect(surf, 34, 36, 104, 140, HEX.waterDark);
-  fillRect(surf, 38, 40, 96, 132, HEX.waterLight);
-  fillRect(surf, 86, 40, 1, 132, HEX.water);
-  fillRect(surf, 18, 48, 5, 18, HEX.ink);
-  fillRect(surf, 148, 60, 5, 18, HEX.ink);
-  fillRect(surf, 16, 46, 9, 3, HEX.rose);
-  plot(surf, 40, 48, HEX.paper);
+  if (item.kind === 'body') {
+    const mini = getSprite({ ...look, body: item.id }, 'south', 1);
+    if (on) fillRect(surf, item.x - 1, item.y - 1, item.w + 2, item.h + 2, HEX.gold);
+    blit(surf, mini, item.x + 4, item.y, 1);
+    return;
+  }
+  if (item.kind === 'skin' || item.kind === 'hairColor' || item.kind === 'topColor' || item.kind === 'pants') {
+    const hex = swatchColor(item);
+    fillSwatch(surf, item.x, item.y, item.w, item.h, hex, on);
+    return;
+  }
+  fillRect(surf, item.x, item.y, item.w, item.h, on ? HEX.lamp : HEX.wood);
+  fillRect(surf, item.x, item.y, item.w, 1, on ? HEX.goldDark : HEX.ink);
+  fillRect(surf, item.x, item.y + item.h - 1, item.w, 1, HEX.ink);
+  label(surf, item.label, item.x + 3, item.y + 2, HEX.ink, 1);
+}
+
+function selected(item, look) {
+  if (item.kind === 'body') return look.body === item.id;
+  if (item.kind === 'skin') return look.skin === item.id;
+  if (item.kind === 'hair') return look.hair === item.id;
+  if (item.kind === 'hairColor') return look.hairColor === item.id;
+  if (item.kind === 'face') return look.face === item.id;
+  if (item.kind === 'top') return look.top === item.id;
+  if (item.kind === 'topColor') return look.topColor === item.id;
+  if (item.kind === 'pants') return look.pantsColor === item.id;
+  if (item.kind === 'hat') return look.hat === item.id;
+  if (item.kind === 'extra') return look.extra === item.id;
+  return false;
+}
+
+function swatchColor(item) {
+  if (item.kind === 'skin') return SKINS[item.id].base;
+  if (item.kind === 'hairColor') return HAIRS[item.id].base;
+  return CLOTH[item.id]?.base || HEX.cream;
 }
 
 function measureName(name) {
@@ -228,11 +301,12 @@ function fillCaret(surf, x, y) {
   fillRect(surf, x, y, 2, 7, HEX.ink);
 }
 
-function fillSwatch(surf, x, y, hex, on) {
-  for (let j = 0; j < 8; j++) {
-    for (let i = 0; i < 8; i++) {
-      const edge = i === 0 || j === 0 || i === 7 || j === 7;
-      plot(surf, x + i, y + j, edge ? (on ? HEX.gold : HEX.ink) : hex);
-    }
-  }
+function fillSwatch(surf, x, y, w, h, hex, on) {
+  fillRect(surf, x, y, w, h, hex);
+  const edge = on ? HEX.gold : HEX.ink;
+  fillRect(surf, x, y, w, 1, edge);
+  fillRect(surf, x, y + h - 1, w, 1, edge);
+  fillRect(surf, x, y, 1, h, edge);
+  fillRect(surf, x + w - 1, y, 1, h, edge);
+  if (!on) fillRect(surf, x + w - 2, y + h - 2, 1, 1, HEX.paper);
 }

@@ -162,6 +162,46 @@ oWWLWWWo
 ..oooo..
 `, { o, W: HEX.water, L: HEX.waterLight }, 4, 2);
 
+export const BENCH = paint(`
+o..........o
+oooooooooooo
+.o........o.
+.o........o.
+`, { o }, 6, 3);
+
+export const BIKE = paint(`
+...oooo.....
+..o....o....
+.o..oo..o...
+o..o..o..o..
+.oo....oo...
+`, { o }, 6, 4);
+
+export const TRASH = paint(`
+.oooo.
+oKKKKo
+oKKKKo
+oDDDDo
+oDDDDo
+oooooo
+`, { o, K: HEX.inksoft, D: HEX.stoneDark }, 3, 5);
+
+export const FLOWERS = paint(`
+.R.G.R.
+R.o.o.R
+.ooooo.
+..o.o..
+..o.o..
+`, { o, R: HEX.rose, G: HEX.gold }, 3, 4);
+
+export const BUSH = paint(`
+..oooo..
+.oDDDDo.
+oDGgGGDo
+.oDDDDo.
+..oooo..
+`, { o, D, G, g }, 4, 4);
+
 export const CLOUD = [
   paint(`
 ....oooo........

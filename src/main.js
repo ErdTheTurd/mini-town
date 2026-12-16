@@ -65,6 +65,10 @@ function loop(now) {
         fillRect(frame, 6 + i * 34, 265, 8, 2, HEX.gold);
       }
     }
+    for (const c of game.coins || []) {
+      fillRect(frame, c.x, c.y, 3, 3, HEX.gold);
+      fillRect(frame, c.x, c.y, 3, 1, HEX.goldDark);
+    }
     const image = new ImageData(frame.d, frame.w, frame.h);
     ctx.putImageData(image, 0, 0);
   } catch (err) {
@@ -93,6 +97,13 @@ function update(dt) {
     game._modal = null;
   }
   if (game.flash > 0) game.flash -= dt * 12;
+  if (game.coins) {
+    game.coins = game.coins.filter((c) => {
+      c.y += c.vy * dt;
+      c.life -= dt;
+      return c.life > 0;
+    });
+  }
   if (!heardInput && (input.clicked || input.pressed.size > 0)) {
     unlockAudio();
     heardInput = true;
@@ -242,6 +253,12 @@ function finishJob(result) {
   game.shake = 6;
   game.flash = 8;
   game.uiT = 0;
+  game.coins = Array.from({ length: 7 }, (_, i) => ({
+    x: 168 + i * 18,
+    y: 96,
+    vy: -28 - (i % 3) * 8,
+    life: 0.7,
+  }));
   persist();
   coin();
 }
