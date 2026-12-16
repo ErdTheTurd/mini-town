@@ -6,6 +6,7 @@ import { getSprite } from './character.js';
 import { HEX } from './palette.js';
 import { contestDeed, rankName, repayLoan, takeLoan } from './sim.js';
 import { DEEDS, placeName } from './town.js';
+import { measureText } from './font.js';
 import { button, label, panel, wrapped } from './ui.js';
 import { blip } from './audio.js';
 
@@ -55,7 +56,7 @@ function renderTalk(surf, m) {
   }
   let x = 78;
   for (const c of s.choices) {
-    const w = Math.max(80, c.label.length * 6 + 14);
+    const w = measureText(c.label, 1) + 16;
     button(surf, x, 224, w, 24, c.label, 'choice-' + c.id);
     x += w + 6;
   }

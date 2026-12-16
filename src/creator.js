@@ -6,10 +6,11 @@ import {
 } from './looks.js';
 import { CLOTH, HAIR_ORDER, HAIRS, HEX, PANTS_COLORS, SKIN_ORDER, SKINS, TOP_COLORS } from './palette.js';
 import { cleanName, newLife } from './state.js';
+import { FOOT_X, FOOT_Y } from './const.js';
 import { getSprite } from './character.js';
-import { blit, fillDiamond, fillRect, plot } from './draw.js';
+import { blit, fillRect } from './draw.js';
 import { measureText } from './font.js';
-import { button, label, panel } from './ui.js';
+import { button, label } from './ui.js';
 
 const ROWS = ['name', 'body', 'skin', 'hair', 'hairColor', 'face', 'top', 'topColor', 'pants', 'hat', 'extra'];
 const VALUE_X = 270;
@@ -94,13 +95,12 @@ function shopItems(look) {
   let x = 178;
   let y = 100;
   HAIR_OPTIONS.forEach((h) => {
-    const text = h.id === 'side' ? 'Side' : h.label;
-    const w = measureText(text, 1) + 8;
-    if (x + w > 458) {
+    const w = measureText(h.label, 1) + 8;
+    if (x + w > 470) {
       x = 178;
       y += 14;
     }
-    items.push({ kind: 'hair', id: h.id, label: text, x, y, w, h: 12, row: 3 });
+    items.push({ kind: 'hair', id: h.id, label: h.label, x, y, w, h: 12, row: 3 });
     x += w + 3;
   });
   const colorY = y + 16;
@@ -210,27 +210,29 @@ export function renderCreator(surf) {
 }
 
 function tailorShop(surf, look) {
+  const chipBottom = shopItems(look).reduce((m, item) => Math.max(m, item.y + item.h), 0);
+  const floorY = chipBottom + 6;
   fillRect(surf, 0, 0, 480, 270, HEX.creamShade);
   fillRect(surf, 0, 0, 480, 28, HEX.wood);
-  fillRect(surf, 0, 200, 480, 70, HEX.wood);
+  fillRect(surf, 0, floorY, 480, 270 - floorY, HEX.wood);
   for (let x = 0; x < 480; x += 14) fillRect(surf, x, 24, 2, 6, HEX.bark);
   mirrorRoom(surf);
-  rack(surf, 8, 168, HEX.roof);
-  rack(surf, 40, 176, HEX.plum);
-  rack(surf, 72, 164, HEX.cream);
-  rack(surf, 104, 172, look.topColor && CLOTH[look.topColor] ? CLOTH[look.topColor].base : HEX.grass);
+  const shirt = look.topColor && CLOTH[look.topColor] ? CLOTH[look.topColor].base : HEX.grass;
+  rack(surf, 8, 168, HEX.roof, floorY);
+  rack(surf, 40, 176, HEX.plum, floorY);
+  rack(surf, 72, 164, HEX.cream, floorY);
+  rack(surf, 104, 172, shirt, floorY);
   const frame = [0, 1, 2, 1][Math.floor(game.anim * 3) % 4];
   const dirs = ['south', 'east', 'north', 'west'];
   const dir = dirs[Math.floor(game.anim / 1.4) % 4];
   const bob = Math.floor(game.anim * 3) % 4 === 3 ? -1 : 0;
   const spr = getSprite(look, dir, frame);
-  const scale = 2;
-  const foot = 140;
-  blit(surf, spr, 84 - 12 * scale, foot - 28 * scale + bob, scale);
+  const scale = 3;
+  blit(surf, spr, 84 - FOOT_X * scale, 140 - FOOT_Y * scale + bob, scale);
 }
 
-function rack(surf, x, y, color) {
-  fillRect(surf, x + 6, y, 1, 28, HEX.ink);
+function rack(surf, x, y, color, floorY) {
+  fillRect(surf, x + 6, y, 1, floorY - y, HEX.ink);
   fillRect(surf, x, y, 14, 10, color);
   fillRect(surf, x, y, 14, 1, HEX.ink);
   fillRect(surf, x, y + 9, 14, 1, HEX.ink);
@@ -240,8 +242,7 @@ function mirrorRoom(surf) {
   fillRect(surf, 6, 34, 156, 124, HEX.bark);
   fillRect(surf, 12, 40, 144, 112, HEX.waterDark);
   fillRect(surf, 16, 44, 136, 104, HEX.waterLight);
-  fillRect(surf, 82, 44, 1, 104, HEX.water);
-  fillRect(surf, 20, 48, 3, 10, HEX.paper);
+  fillRect(surf, 22, 50, 3, 12, HEX.paper);
 }
 
 function drawPick(surf, item, look) {

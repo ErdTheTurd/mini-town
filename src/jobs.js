@@ -538,7 +538,7 @@ function renderDrill(surf) {
   drawArrow(surf, 180, 90, 'up', showing === 'up');
   drawArrow(surf, 180, 180, 'down', showing === 'down');
   drawArrow(surf, 290, 140, 'right', showing === 'right');
-  label(surf, 'Arrows or click', 28, 210, HEX.creamShade, 1);
+  label(surf, 'Arrows or click', 28, 210, HEX.inksoft, 1);
 }
 
 function shortDir(d) {
