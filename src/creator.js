@@ -12,6 +12,11 @@ import { measureText } from './font.js';
 import { button, label, panel } from './ui.js';
 
 const ROWS = ['name', 'body', 'skin', 'hair', 'hairColor', 'face', 'top', 'topColor', 'pants', 'hat', 'extra'];
+const VALUE_X = 270;
+const ROW_Y0 = 46;
+const ROW_H = 16;
+const SWATCH = 8;
+const SWATCH_GAP = 4;
 
 function optIndex(list, id) {
   const i = list.findIndex((item) => (item.id || item) === id);
@@ -77,30 +82,50 @@ function nudge(delta) {
   blip(480, 0.03, 0.02);
 }
 
+function skinSwatches(look) {
+  const name = String(look.skin);
+  const x0 = VALUE_X + measureText(name, 1) + 8;
+  const y = ROW_Y0 + ROW_H;
+  return SKIN_ORDER.map((id, i) => ({
+    id,
+    x: x0 + i * (SWATCH + SWATCH_GAP),
+    y,
+    w: SWATCH,
+    h: SWATCH,
+  }));
+}
+
 function clickCreator(x, y) {
-  if (x >= 176 && x < 430 && y >= 18 && y < 36) {
-    game.row = 0;
-    game.nameOn = true;
-  }
-  ROWS.forEach((row, i) => {
-    const ry = 40 + i * 16;
-    if (y >= ry && y < ry + 16 && x >= 176 && x < 450) game.row = i;
-  });
-  game.nameOn = game.row === 0;
   if (x >= 188 && y >= 228 && x < 280 && y < 254) {
     randomize();
     return null;
   }
   if (x >= 300 && y >= 228 && x < 450 && y < 254) return 'start';
-  if (x >= 300 && x < 330 && y >= 40 && y < 220) nudge(-1);
-  if (x >= 420 && x < 450 && y >= 40 && y < 220) nudge(1);
-  const look = game.draft;
-  if (game.row === 2) {
-    SKIN_ORDER.forEach((id, i) => {
-      const sx = 250 + i * 16;
-      if (x >= sx && x < sx + 14 && y >= 58 && y < 74) look.skin = id;
-    });
+
+  for (const sw of skinSwatches(game.draft)) {
+    if (x >= sw.x && x < sw.x + sw.w && y >= sw.y && y < sw.y + sw.h) {
+      game.draft.skin = sw.id;
+      game.row = 2;
+      game.nameOn = false;
+      blip(520, 0.03, 0.02);
+      return null;
+    }
   }
+
+  if (x >= 176 && x < 430 && y >= 18 && y < 36) {
+    game.row = 0;
+    game.nameOn = true;
+    return null;
+  }
+  ROWS.forEach((row, i) => {
+    const ry = i === 0 ? 26 : ROW_Y0 + (i - 1) * ROW_H;
+    if (y >= ry && y < ry + ROW_H && x >= 176 && x < 460) {
+      game.row = i;
+      game.nameOn = i === 0;
+    }
+  });
+  if (x >= 176 && x < 200 && y >= ROW_Y0 && y < 210) nudge(-1);
+  if (x >= 440 && x < 466 && y >= ROW_Y0 && y < 210) nudge(1);
   return null;
 }
 
@@ -166,17 +191,15 @@ export function renderCreator(surf) {
     ['Extra', EXTRA_OPTIONS.find((b) => b.id === look.extra)?.label],
   ];
   rows.forEach((pair, i) => {
-    const y = 46 + i * 16;
+    const y = ROW_Y0 + i * ROW_H;
     const on = game.row === i + 1;
     if (on) label(surf, '>', 176, y, HEX.goldDark, 1);
     label(surf, pair[0], 188, y, on ? HEX.goldDark : HEX.inksoft, 1);
-    label(surf, String(pair[1]), 270, y, HEX.ink, 1);
+    label(surf, String(pair[1]), VALUE_X, y, HEX.ink, 1);
   });
-  SKIN_ORDER.forEach((id, i) => {
-    const x = 250 + (i % 6) * 14;
-    const y = 62;
-    fillSwatch(surf, x, y, SKINS[id].base, look.skin === id);
-  });
+  for (const sw of skinSwatches(look)) {
+    fillSwatch(surf, sw.x, sw.y, SKINS[sw.id].base, look.skin === sw.id);
+  }
   button(surf, 184, 228, 90, 26, 'Random', 'random');
   button(surf, 300, 228, 150, 26, 'Start life', 'start');
   label(surf, 'Arrows change. Type a name.', 184, 210, HEX.inksoft, 1);
