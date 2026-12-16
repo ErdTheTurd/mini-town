@@ -1,0 +1,264 @@
+import { VIEW_H, VIEW_W } from './const.js';
+import { unlockAudio, blip } from './audio.js';
+import { loadMute } from './audio.js';
+import { surface } from './draw.js';
+import { game, setState, state } from './game.js';
+import { updateCreator, renderCreator, enterCreator, commitCreator } from './creator.js';
+import { input, attachInput, endFrame, wasPressed } from './input.js';
+import { clickInterior } from './interior.js';
+import { renderInterior, renderShop, renderWardrobe, clickShop, clickWardrobe } from './interior.js';
+import { clickJob, jobActive, keyJob, renderJob, startJob, updateJob } from './jobs.js';
+import { clickModal, renderModal } from './modal.js';
+import { applyJob, rankName, sleep } from './sim.js';
+import { loadSave, writeSave } from './state.js';
+import { renderTitle, updateTitle } from './title.js';
+import { beginUI, hitTest, ui } from './ui.js';
+import { clickWorld, renderTown, syncCamera, updateWorld } from './world.js';
+
+const canvas = document.createElement('canvas');
+canvas.width = VIEW_W;
+canvas.height = VIEW_H;
+document.querySelector('#app').appendChild(canvas);
+const ctx = canvas.getContext('2d', { alpha: false });
+ctx.imageSmoothingEnabled = false;
+const frame = surface(VIEW_W, VIEW_H);
+
+function fit() {
+  const scale = Math.max(1, Math.floor(Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H)));
+  canvas.style.width = `${VIEW_W * scale}px`;
+  canvas.style.height = `${VIEW_H * scale}px`;
+}
+fit();
+window.addEventListener('resize', fit);
+
+function toView(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) * VIEW_W) / rect.width,
+    y: ((e.clientY - rect.top) * VIEW_H) / rect.height,
+  };
+}
+attachInput(canvas, toView);
+loadMute();
+
+function persist() {
+  if (state) writeSave(state);
+}
+
+window.addEventListener('pagehide', persist);
+
+let last = performance.now();
+let saveTick = 0;
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  game.anim += dt;
+  try {
+    update(dt);
+    beginUI();
+    render();
+    const image = new ImageData(frame.d, frame.w, frame.h);
+    ctx.putImageData(image, 0, 0);
+  } catch (err) {
+    console.error(err);
+    ctx.fillStyle = '#1c1614';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillStyle = '#f3ead7';
+    ctx.font = '12px monospace';
+    ctx.fillText(String(err && err.message ? err.message : err), 8, 20);
+    return;
+  }
+  endFrame();
+  requestAnimationFrame(loop);
+}
+
+let heardInput = false;
+
+function update(dt) {
+  if (!heardInput && (input.clicked || input.pressed.size > 0)) {
+    unlockAudio();
+    heardInput = true;
+  }
+  if (game.mode === 'title') {
+    if (game.modal) {
+      modalInput();
+      return;
+    }
+    const disk = loadSave();
+    const choice = updateTitle(!!disk);
+    if (choice === 'continue' && disk) {
+      setState(disk);
+      game.mode = 'world';
+      game.modal = null;
+      game.path = null;
+      blip(520, 0.05, 0.03);
+    } else if (choice === 'new') {
+      if (disk) game.modal = { kind: 'confirm', name: disk.name };
+      else {
+        setState(null);
+        enterCreator();
+        game.mode = 'creator';
+      }
+    }
+    return;
+  }
+
+  if (game.mode === 'creator') {
+    const act = updateCreator();
+    if (act === 'back') game.mode = 'title';
+    if (act === 'start') {
+      commitCreator();
+      persist();
+      game.mode = 'world';
+      game.modal = null;
+      game.path = null;
+      game.note = '';
+      blip(640, 0.06, 0.03);
+    }
+    return;
+  }
+
+  if (game.mode === 'job') {
+    let result = updateJob(dt);
+    if (!result) {
+      for (const key of input.pressed) {
+        const hit = keyJob(key);
+        if (hit) {
+          result = hit;
+          break;
+        }
+      }
+    }
+    if (!result && input.clicked) result = clickJob(input.clickX, input.clickY);
+    if (result) finishJob(result);
+    return;
+  }
+
+  if (game.modal) {
+    modalInput();
+    return;
+  }
+
+  if (game.mode === 'world') {
+    syncCamera();
+    updateWorld(dt);
+    if (!game.modal && input.clicked) {
+      const hit = hitTest(input.clickX, input.clickY);
+      clickWorld(input.clickX, input.clickY, hit);
+    }
+  } else if (game.mode === 'interior') {
+    if (input.clicked) {
+      const hit = hitTest(input.clickX, input.clickY);
+      if (hit) interiorClick(hit.id);
+    }
+    if (wasPressed('esc')) interiorClick('leave');
+  }
+
+  saveTick += dt;
+  if (saveTick > 3) {
+    saveTick = 0;
+    persist();
+  }
+}
+
+function modalInput() {
+  if (wasPressed('esc')) {
+    if (!game.modal || game.modal.kind === 'confirm') return;
+    const kind = game.modal.kind;
+    game.modal = null;
+    if (kind === 'hint' && state) state.hint = false;
+    return;
+  }
+  if (wasPressed('enter', 'space') && game.modal && game.modal.kind !== 'confirm' && game.modal.kind !== 'talk' && game.modal.kind !== 'creek' && game.modal.kind !== 'door') {
+    const kind = game.modal.kind;
+    game.modal = null;
+    if (kind === 'hint' && state) state.hint = false;
+    return;
+  }
+  if (!input.clicked) return;
+  const hit = hitTest(input.clickX, input.clickY);
+  if (game.modal?.kind === 'wardrobe') {
+    if (hit) clickWardrobe(hit.id);
+    return;
+  }
+  if (game.modal?.kind === 'shop') {
+    if (hit) clickShop(hit.id);
+    return;
+  }
+  const res = clickModal(hit ? hit.id : null);
+  if (res === 'new-life') {
+    enterCreator();
+    game.mode = 'creator';
+    game.modal = null;
+  }
+  if (res === 'creek-job') {
+    game.mode = 'job';
+    game.jobReturn = 'world';
+    startJob('creek', state);
+  }
+}
+
+function interiorClick(id) {
+  const action = clickInterior(id);
+  if (action === 'start-job') {
+    game.mode = 'job';
+    startJob(game.jobId, state);
+    blip(500, 0.04, 0.03);
+  }
+  if (action === 'sleep') {
+    const logs = sleep(state);
+    game.mode = 'world';
+    game.place = null;
+    game.modal = { kind: 'morning', lines: logs };
+    game.path = null;
+    persist();
+    blip(360, 0.08, 0.03);
+  }
+}
+
+function finishJob(result) {
+  const up = applyJob(state, result);
+  if (up) result.text += ` Rank: ${rankName(state)}. A $25 drum bonus.`;
+  game.mode = game.jobReturn || 'world';
+  game.modal = { kind: 'result', result };
+  persist();
+  blip(680, 0.07, 0.04);
+}
+
+function render() {
+  if (game.mode === 'title') {
+    const disk = loadSave();
+    renderTitle(frame, !!disk, disk ? disk.name : '');
+    renderModal(frame);
+    return;
+  }
+  if (game.mode === 'creator') {
+    renderCreator(frame);
+    return;
+  }
+  if (game.mode === 'job') {
+    renderJob(frame);
+    return;
+  }
+  if (game.mode === 'world') {
+    syncCamera();
+    renderTown(frame);
+  } else if (game.mode === 'interior') {
+    renderInterior(frame);
+    if (game.modal?.kind === 'wardrobe') renderWardrobe(frame);
+    if (game.modal?.kind === 'shop') renderShop(frame);
+  }
+  if (game.modal && game.modal.kind !== 'wardrobe' && game.modal.kind !== 'shop') renderModal(frame);
+}
+
+if (import.meta.env.DEV) {
+  globalThis.__MINITOWN = {
+    get state() { return state; },
+    game,
+    job: jobActive,
+    ui,
+  };
+}
+
+requestAnimationFrame(loop);

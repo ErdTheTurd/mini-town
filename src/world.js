@@ -1,0 +1,224 @@
+import { VIEW_H, VIEW_W } from './const.js';
+import { blip, isMuted, setMuted } from './audio.js';
+import { game, state } from './game.js';
+import { input, wasPressed } from './input.js';
+import { findPath } from './path.js';
+import { HEX } from './palette.js';
+import { cameraOn, facing, unproject } from './project.js';
+import { renderWorld } from './render.js';
+import { writeSave } from './state.js';
+import {
+  formatHour, isOpen, parchWhere, rankName, sleep, takeToll, townActors,
+} from './sim.js';
+import {
+  BOARD, BUILDINGS, CREEK, GROVE, blockedTile, buildingAt, doorOf,
+} from './town.js';
+import { button, coinIcon, label, panel } from './ui.js';
+
+let moving = false;
+
+function solid(x, y) {
+  const r = 0.2;
+  const pts = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]];
+  return pts.some(([dx, dy]) => blockedTile(Math.floor(x + dx), Math.floor(y + dy), state.pollution));
+}
+
+function tryMove(dx, dy) {
+  if (!solid(state.x + dx, state.y)) state.x += dx;
+  if (!solid(state.x, state.y + dy)) state.y += dy;
+}
+
+export function nearby(actors) {
+  let best = null;
+  let bestD = 1.15;
+  const consider = (dist, item) => {
+    if (dist < bestD) {
+      bestD = dist;
+      best = item;
+    }
+  };
+  for (const b of BUILDINGS) {
+    const d = doorOf(b);
+    consider(Math.hypot(state.x - (d.x + 0.5), state.y - (d.y + 0.5)), {
+      kind: 'door', id: b.id, name: b.name,
+    });
+  }
+  consider(Math.hypot(state.x - (BOARD.x + 0.5), state.y - (BOARD.y + 0.5)), { kind: 'board', name: 'Town board' });
+  consider(Math.hypot(state.x - (CREEK.x + 0.5), state.y - (CREEK.y + 0.5)), { kind: 'creek', name: 'East Creek' });
+  consider(Math.hypot(state.x - (GROVE.x + 0.5), state.y - (GROVE.y + 0.5)), { kind: 'grove', name: 'Wick Grove' });
+  for (const a of actors) {
+    if (a.id === 'you') continue;
+    consider(Math.hypot(state.x - a.x, state.y - a.y), { kind: 'npc', id: a.talk, name: a.name });
+  }
+  return best;
+}
+
+function activate(hit) {
+  if (!hit) return;
+  blip(420, 0.04, 0.02);
+  if (hit.kind === 'npc') {
+    game.modal = { kind: 'talk', who: hit.id };
+    return;
+  }
+  if (hit.kind === 'board') {
+    game.modal = { kind: 'board' };
+    return;
+  }
+  if (hit.kind === 'creek') {
+    game.modal = { kind: 'creek' };
+    return;
+  }
+  if (hit.kind === 'grove') {
+    game.modal = { kind: 'grove' };
+    return;
+  }
+  if (hit.kind === 'door') {
+    if (hit.id === 'hale' || hit.id === 'briar') {
+      game.modal = { kind: 'door', id: hit.id, name: hit.name };
+      return;
+    }
+    const toll = takeToll(state, hit.id);
+    game.place = hit.id;
+    game.mode = 'interior';
+    game.note = '';
+    if (!isOpen(hit.id, state.hour) && hit.id !== 'home') {
+      game.note = 'Closed.';
+    } else if (toll > 0) {
+      game.note = `A brass plaque. Toll $${toll}.`;
+    } else if (state.parchHold.includes(hit.id)) {
+      game.note = "Parch's plaque. You have nothing left to give.";
+    }
+    if (hit.id === 'bank' && parchWhere(state.hour) === 'away') game.note = 'The bank is shut. A card says the hours.';
+  }
+}
+
+export function updateWorld(dt) {
+  if (state.hint && !game.modal) game.modal = { kind: 'hint' };
+  if (game.modal) return;
+
+  state.hour += dt * 0.05;
+  if (state.hour >= 24) {
+    const logs = sleep(state);
+    logs.unshift('You fell asleep where you stood.');
+    game.modal = { kind: 'morning', lines: logs };
+    game.path = null;
+    moving = false;
+    return;
+  }
+
+  const up = input.down.has('w') || input.down.has('up');
+  const down = input.down.has('s') || input.down.has('down');
+  const left = input.down.has('a') || input.down.has('left');
+  const right = input.down.has('d') || input.down.has('right');
+  let vx = 0;
+  let vy = 0;
+  if (up) { vx -= 1; vy -= 1; }
+  if (down) { vx += 1; vy += 1; }
+  if (left) { vx -= 1; vy += 1; }
+  if (right) { vx += 1; vy -= 1; }
+  const mag = Math.hypot(vx, vy);
+  if (mag > 0) {
+    game.path = null;
+    const speed = 3.5 * dt;
+    vx = (vx / mag) * speed;
+    vy = (vy / mag) * speed;
+    tryMove(vx, vy);
+    const face = facing(vx, vy);
+    if (face) state.dir = face;
+    state.dist += speed;
+    moving = true;
+  } else if (game.path && game.path.length) {
+    const wp = game.path[0];
+    const dx = wp.x - state.x;
+    const dy = wp.y - state.y;
+    const len = Math.hypot(dx, dy);
+    const speed = 3.5 * dt;
+    if (len < 0.08) game.path.shift();
+    else {
+      tryMove((dx / len) * Math.min(speed, len), (dy / len) * Math.min(speed, len));
+      const face = facing(dx, dy);
+      if (face) state.dir = face;
+      state.dist += Math.min(speed, len);
+      moving = true;
+    }
+  } else moving = false;
+
+  if (wasPressed('e')) activate(nearby(townActors(state, game.anim)));
+
+  game.saveTimer += dt;
+  if (game.saveTimer > 4) {
+    game.saveTimer = 0;
+    writeSave(state);
+  }
+}
+
+export function clickWorld(x, y, uiHit) {
+  if (uiHit?.id === 'mute') {
+    setMuted(!isMuted());
+    blip(300, 0.03, 0.02);
+    return;
+  }
+  if (uiHit?.id === 'act') {
+    activate(nearby(townActors(state, game.anim)));
+    return;
+  }
+  const world = unproject(x, y, game.cam.x, game.cam.y);
+  let tx = world.x;
+  let ty = world.y;
+  const inside = buildingAt(Math.floor(tx), Math.floor(ty));
+  if (inside) {
+    const door = doorOf(inside);
+    tx = door.x + 0.5;
+    ty = door.y + 0.5;
+  }
+  const blocked = (cx, cy) => blockedTile(cx, cy, state.pollution);
+  game.path = findPath(state.x, state.y, tx, ty, blocked);
+}
+
+export function renderTown(surf) {
+  const actors = townActors(state, game.anim);
+  actors.push({
+    id: 'you',
+    look: state.look,
+    x: state.x,
+    y: state.y,
+    dir: state.dir || 'south',
+    moving,
+    dist: state.dist || 0,
+  });
+  renderWorld(surf, { state, cam: game.cam, anim: game.anim, actors });
+  const hit = nearby(actors);
+
+  panel(surf, 6, 6, 150, 36, HEX.cream);
+  label(surf, state.name, 12, 10, HEX.ink, 1);
+  label(surf, `Day ${state.day}  ${formatHour(state.hour)}`, 12, 22, HEX.inksoft, 1);
+
+  panel(surf, 332, 6, 142, 36, HEX.cream);
+  coinIcon(surf, 338, 12);
+  label(surf, `$${state.money}`, 352, 12, HEX.goldDark, 1);
+  label(surf, rankName(state), 338, 24, HEX.ink, 1);
+
+  panel(surf, 6, 46, 150, 22, HEX.cream);
+  label(surf, `Deeds ${state.parchHold.length}/${5}  Glitter ${state.pollution}`, 12, 52, HEX.ink, 1);
+
+  button(surf, 438, 46, 36, 18, isMuted() ? 'MUT' : 'SND', 'mute');
+
+  if (hit && !game.modal) {
+    const verb = hit.kind === 'npc' ? 'Talk' : hit.kind === 'creek' ? 'Clean' : 'Enter';
+    button(surf, 120, 242, 240, 22, `E  ${verb}  ${hit.name}`, 'act');
+  }
+
+  if (state.hour >= 22 && state.hour < 24) {
+    label(surf, 'The lamps are out. Home is south.', 150, 228, HEX.lamp, 1);
+  }
+}
+
+export function syncCamera() {
+  const cam = cameraOn(state.x, state.y, VIEW_W, VIEW_H);
+  game.cam.x = cam.x;
+  game.cam.y = cam.y;
+}
+
+export function isMoving() {
+  return moving;
+}
