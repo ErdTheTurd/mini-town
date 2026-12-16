@@ -9,6 +9,7 @@ import {
   cycleOwned, interiorNpc, isOpen, repayLoan, takeLoan, upgradeHouse,
 } from './sim.js';
 import { buildingById } from './town.js';
+import { measureText } from './font.js';
 import { button, label, panel, wrapped } from './ui.js';
 import { game, state } from './game.js';
 import { blip } from './audio.js';
@@ -52,8 +53,10 @@ export function renderInterior(surf) {
   fillRect(surf, 70, 28, 1, 48, HEX.ink);
   fillRect(surf, 36, 50, 70, 1, HEX.ink);
   fillRect(surf, 150, 150, 70, 18, HEX.roofDark);
-  panel(surf, 130, 10, 230, 22, HEX.cream);
-  label(surf, place.name, 142, 16, HEX.ink, 1);
+  if (!game.modal) {
+    panel(surf, 130, 10, 230, 22, HEX.cream);
+    label(surf, place.name, 142, 16, HEX.ink, 1);
+  }
 
   const open = isOpen(place.id, state.hour);
   const npcId = open ? interiorNpc(place.id, state.hour) : null;
@@ -64,7 +67,7 @@ export function renderInterior(surf) {
   const me = getSprite(state.look, 'east', 1);
   blitSprite(surf, me, 70, 168);
 
-  if (game.note) wrapped(surf, game.note, 16, 188, 300, HEX.ink, 1);
+  if (game.note && !game.modal) wrapped(surf, game.note, 16, 188, 300, HEX.ink, 1);
 
   if (!open && place.id !== 'home') {
     wrapped(surf, 'The door is shut. A card in the window names the hours.', 140, 50, 300, HEX.ink, 1);
@@ -75,7 +78,9 @@ export function renderInterior(surf) {
   let x = 16;
   const y = 230;
   const add = (text, id, off = false) => {
-    const w = Math.max(72, text.length * 6 + 16);
+    if (game.modal) return;
+    const w = measureText(text, 1) + 14;
+    if (x + w > 468) return;
     button(surf, x, y, w, 28, text, id, { off });
     x += w + 6;
   };
@@ -213,7 +218,7 @@ export function renderWardrobe(surf) {
   button(surf, 232, 146, 150, 26, 'Dye pants $10', 'dye-pants', { off: state.money < 10 });
   button(surf, 84, 182, 100, 28, 'Close', 'close-wardrobe');
   const spr = getSprite(state.look, 'south', 1);
-  blit(surf, spr, 400, 150, 2);
+  blitSprite(surf, spr, 444, 168);
 }
 
 export function clickWardrobe(id) {
