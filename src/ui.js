@@ -1,4 +1,5 @@
 import { fillRect } from './draw.js';
+import { blip } from './audio.js';
 import { drawText, measureText, textHeight, wrapText } from './font.js';
 import { input } from './input.js';
 import { HEX } from './palette.js';
@@ -54,6 +55,7 @@ export function button(surf, x, y, w, h, label, id, opts = {}) {
   const ink = opts.off ? HEX.inksoft : HEX.ink;
   panel(surf, x, y, w, h, fill, 'wood');
   if (hot) fillRect(surf, x + 2, y + 2, w - 4, 1, HEX.gold);
+  if (hot && input.clicked) blip(480, 0.02, 0.02);
   const tw = measureText(label, 1);
   const tx = x + Math.max(4, Math.floor((w - tw) / 2));
   const ty = y + Math.max(3, Math.floor((h - 7) / 2));

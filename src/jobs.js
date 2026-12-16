@@ -4,6 +4,7 @@ import { RANKS } from './sim.js';
 import { button, label, meter, panel, wrapped } from './ui.js';
 import { input, wasPressed } from './input.js';
 import { blip } from './audio.js';
+import { game } from './game.js';
 
 let job = null;
 
@@ -120,7 +121,7 @@ export function dinerPick(which) {
     blip(620, 0.05, 0.03);
   } else {
     job.bad = true;
-    blip(160, 0.08, 0.03);
+    game.flash = 5; blip(160, 0.08, 0.03);
   }
   job.flash = 0.2;
   job.index += 1;
@@ -150,7 +151,7 @@ function factoryHit() {
     j.made += 1;
     j.pop = 0.35;
     blip(520, 0.04, 0.03);
-  } else blip(140, 0.06, 0.03);
+  } else game.flash = 5; blip(140, 0.06, 0.03);
 }
 
 function upClinic(dt) {
@@ -171,7 +172,7 @@ function clinicSort(bin) {
   if (bin === job.item) {
     job.score += 1;
     blip(600, 0.04, 0.03);
-  } else blip(150, 0.06, 0.03);
+  } else game.flash = 5; blip(150, 0.06, 0.03);
   job.left -= 1;
   job.flash = 0.15;
   if (job.left <= 0) return;
@@ -204,7 +205,7 @@ function drillPress(dir) {
   j.input.push(dir);
   const i = j.input.length - 1;
   if (j.input[i] !== j.seq[i]) {
-    blip(140, 0.08, 0.03);
+    game.flash = 5; blip(140, 0.08, 0.03);
     j.score += 0;
     nextRound();
     return;
@@ -240,7 +241,7 @@ function schoolPick(word) {
   if (word === job.word) {
     job.score += 1;
     blip(600, 0.04, 0.03);
-  } else blip(150, 0.06, 0.03);
+  } else game.flash = 5; blip(150, 0.06, 0.03);
   job.left -= 1;
   if (job.left <= 0) return;
   job.word = pick(WORDS);
@@ -267,7 +268,7 @@ function stationPick(kind) {
   if (map[kind] === job.kind) {
     job.score += 1;
     blip(560, 0.04, 0.03);
-  } else blip(150, 0.06, 0.03);
+  } else game.flash = 5; blip(150, 0.06, 0.03);
   job.left -= 1;
   job.flash = 0.15;
   if (job.left <= 0) return;
@@ -310,7 +311,7 @@ export function clickJob(x, y) {
       if (job.paid === job.owed) {
         job.score += 1;
         blip(640, 0.05, 0.03);
-      } else blip(150, 0.07, 0.03);
+      } else game.flash = 5; blip(150, 0.07, 0.03);
       job.left -= 1;
       job.paid = 0;
       job.owed = 8 + Math.floor(Math.random() * 28);
