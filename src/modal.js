@@ -7,6 +7,7 @@ import { HEX } from './palette.js';
 import { contestDeed, rankName, repayLoan, takeLoan } from './sim.js';
 import { DEEDS, placeName } from './town.js';
 import { measureText } from './font.js';
+import { renderRoomModal, renderSayModal } from './room.js';
 import { button, label, panel, wrapped } from './ui.js';
 import { blip } from './audio.js';
 
@@ -24,7 +25,9 @@ export function renderModal(surf) {
   const m = game.modal;
   if (!m) return;
   ensureModal();
-  if (m.kind === 'talk') renderTalk(surf, m);
+  if (m.kind === 'room') renderRoomModal(surf);
+  else if (m.kind === 'say') renderSayModal(surf);
+  else if (m.kind === 'talk') renderTalk(surf, m);
   else if (m.kind === 'morning') renderLines(surf, 'MORNING', m.lines, 'To the day');
   else if (m.kind === 'hint') renderHint(surf);
   else if (m.kind === 'result') renderResult(surf, m);
