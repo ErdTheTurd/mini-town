@@ -21,6 +21,16 @@ You start at Lamp Lane with $12. The diner, the bank drawer, the clinic, the sch
 
 Parch buys another building on even-numbered mornings unless a stay is filed. The factory dirties the creek unless the filter is in. The town board in the plaza says how it is going.
 
+## Play together
+
+Solo play needs no account and no network. On the map, **Room** opens a small panel.
+
+**Make a room** hands you a five letter code (no I, L, or O). **Join** takes a code you type. A link with `?room=CODE` joins after you step into town. **Copy** puts that link on the clipboard. **Leave** returns you to solo. **Enter** or **Say** sends a short line that hangs over your head for a moment.
+
+Other people show up as the characters they made, with a name. Their walk is smoothed in. Money, jobs, and the save stay in this browser. If the connection fails, a paper note says the wire is down and the town keeps running.
+
+The client speaks only on Realtime channel `mini-town:<code>`, using the publishable key. There is no shared table.
+
 ## Run it locally
 
 ```bash

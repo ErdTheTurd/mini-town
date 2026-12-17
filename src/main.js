@@ -14,6 +14,8 @@ import { applyJob, rankName, sleep } from './sim.js';
 import { loadSave, writeSave } from './state.js';
 import { renderTitle, updateTitle } from './title.js';
 import { beginUI, hitTest, ui } from './ui.js';
+import { inRoom, leaveRoom, noticeNow, readWantedRoom, remoteActors, roomCode, roster, tickNet } from './net.js';
+import { clickRoom, openWantedRoom, updateRoomModal } from './room.js';
 import { clickWorld, renderTown, syncCamera, updateWorld } from './world.js';
 
 const canvas = document.createElement('canvas');
@@ -46,7 +48,10 @@ function persist() {
   if (state) writeSave(state);
 }
 
-window.addEventListener('pagehide', persist);
+window.addEventListener('pagehide', () => {
+  leaveRoom();
+  persist();
+});
 
 let last = performance.now();
 let saveTick = 0;
@@ -107,6 +112,16 @@ function update(dt) {
   if (!heardInput && (input.clicked || input.pressed.size > 0)) {
     unlockAudio();
     heardInput = true;
+  }
+  if (state && (game.mode === 'world' || game.mode === 'interior' || game.mode === 'job')) {
+    openWantedRoom();
+    tickNet(dt);
+  }
+  if (game.mode === 'world' && !game.modal && inRoom() && wasPressed('enter')) {
+    game.modal = { kind: 'say', buf: '' };
+    game.uiT = 0;
+  } else if (game.modal?.kind === 'room' || game.modal?.kind === 'say') {
+    updateRoomModal();
   }
   if (game.mode === 'title') {
     if (game.modal) {
@@ -191,6 +206,12 @@ function update(dt) {
 }
 
 function modalInput() {
+  if (game.modal?.kind === 'room' || game.modal?.kind === 'say') {
+    if (!input.clicked) return;
+    const hit = hitTest(input.clickX, input.clickY);
+    if (hit) clickRoom(hit.id);
+    return;
+  }
   if (wasPressed('esc')) {
     if (!game.modal || game.modal.kind === 'confirm') return;
     const kind = game.modal.kind;
@@ -289,12 +310,19 @@ function render() {
   if (game.modal && game.modal.kind !== 'wardrobe' && game.modal.kind !== 'shop') renderModal(frame);
 }
 
+game.wantRoom = readWantedRoom();
+
 if (import.meta.env.DEV) {
   globalThis.__MINITOWN = {
     get state() { return state; },
     game,
     job: jobActive,
     ui,
+    get roomCode() { return roomCode(); },
+    get inRoom() { return inRoom(); },
+    get roster() { return roster(); },
+    get peers() { return remoteActors(); },
+    get notice() { return noticeNow(); },
   };
 }
 

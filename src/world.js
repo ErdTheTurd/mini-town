@@ -13,10 +13,13 @@ import {
 import {
   BOARD, BUILDINGS, CREEK, GROVE, blockedTile, buildingAt, doorOf,
 } from './town.js';
+import { FOOT_Y } from './const.js';
 import { measureText } from './font.js';
 import { button, label } from './ui.js';
 import { fillRect } from './draw.js';
 import { plot } from './draw.js';
+import { remoteActors, remoteTags } from './net.js';
+import { clickRoom, renderRoomHud } from './room.js';
 
 let moving = false;
 
@@ -170,6 +173,10 @@ export function clickWorld(x, y, uiHit) {
     blip(300, 0.03, 0.02);
     return;
   }
+  if (uiHit?.id && uiHit.id.startsWith('room-')) {
+    clickRoom(uiHit.id);
+    return;
+  }
   if (uiHit?.id === 'act') {
     activate(nearby(townActors(state, game.anim)));
     return;
@@ -188,8 +195,8 @@ export function clickWorld(x, y, uiHit) {
 }
 
 export function renderTown(surf) {
-  const actors = townActors(state, game.anim);
-  actors.push({
+  const locals = townActors(state, game.anim);
+  locals.push({
     id: 'you',
     look: state.look,
     x: state.x,
@@ -198,17 +205,20 @@ export function renderTown(surf) {
     moving,
     dist: state.dist || 0,
   });
+  const actors = locals.concat(remoteActors());
   renderWorld(surf, { state, cam: game.cam, anim: game.anim, actors });
+  for (const tag of remoteTags()) drawPlayerTag(surf, tag);
   for (const d of game.dust || []) {
     const [sx, sy] = project(d.x, d.y, 0, game.cam.x, game.cam.y);
     plot(surf, sx, sy - Math.floor(d.rise), HEX.pathShade);
     plot(surf, sx + 1, sy - Math.floor(d.rise) - 1, HEX.paper);
   }
-  const hit = nearby(actors);
+  const hit = nearby(locals);
 
   drawWatch(surf, 8, 6, state);
   drawWallet(surf, 348, 6, state);
   button(surf, 438, 48, 36, 16, isMuted() ? 'MUT' : 'SND', 'mute');
+  renderRoomHud(surf);
 
   if (hit && !game.modal) {
     const verb = hit.kind === 'npc' ? 'Talk' : hit.kind === 'creek' ? 'Clean' : 'Enter';
@@ -220,6 +230,23 @@ export function renderTown(surf) {
 
   if (state.hour >= 22 && state.hour < 24) {
     label(surf, 'The lamps are out. Home is south.', 150, 228, HEX.lamp, 1);
+  }
+}
+
+function drawPlayerTag(surf, tag) {
+  const [sx, sy] = project(tag.x, tag.y, 0, game.cam.x, game.cam.y);
+  const bits = [];
+  if (tag.say) bits.push([tag.say, HEX.lamp]);
+  bits.push([tag.name, HEX.paper]);
+  if (tag.line) bits.push([tag.line, HEX.cream]);
+  let y = sy - FOOT_Y - bits.length * 10 - 2;
+  for (const [text, fill] of bits) {
+    const tw = measureText(text, 1);
+    const x = Math.floor(sx - tw / 2);
+    fillRect(surf, x - 2, y, tw + 4, 9, fill);
+    fillRect(surf, x - 2, y, tw + 4, 1, HEX.ink);
+    label(surf, text, x, y + 1, HEX.ink, 1);
+    y += 10;
   }
 }
 
